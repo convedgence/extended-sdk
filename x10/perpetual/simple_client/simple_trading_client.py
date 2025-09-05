@@ -73,15 +73,15 @@ class CancelWaiter:
 
 
 class BlockingTradingClient:
-    def __init__(self, endpoint_config: EndpointConfig, account: StarkPerpetualAccount):
+    def __init__(self, endpoint_config: EndpointConfig, account: StarkPerpetualAccount, *, proxy: Optional[str] = None):
         if not asyncio.get_event_loop().is_running():
             raise RuntimeError(
                 "BlockingTradingClient must be initialized from an async function, use BlockingTradingClient.create()"
             )
         self.__endpoint_config = endpoint_config
         self.__account = account
-        self.__market_module = MarketsInformationModule(endpoint_config, api_key=account.api_key)
-        self.__orders_module = OrderManagementModule(endpoint_config, api_key=account.api_key)
+        self.__market_module = MarketsInformationModule(endpoint_config, api_key=account.api_key, proxy=proxy)
+        self.__orders_module = OrderManagementModule(endpoint_config, api_key=account.api_key, proxy=proxy)
         self.__markets: Union[None, Dict[str, MarketModel]] = None
         self.__stream_client: PerpetualStreamClient = PerpetualStreamClient(api_url=endpoint_config.stream_url)
         self.__account_stream: Union[
@@ -93,8 +93,8 @@ class BlockingTradingClient:
         self.__stream_task = asyncio.create_task(self.___order_stream())
 
     @staticmethod
-    async def create(endpoint_config: EndpointConfig, account: StarkPerpetualAccount) -> "BlockingTradingClient":
-        client = BlockingTradingClient(endpoint_config, account)
+    async def create(endpoint_config: EndpointConfig, account: StarkPerpetualAccount, *, proxy: Optional[str] = None) -> "BlockingTradingClient":
+        client = BlockingTradingClient(endpoint_config, account, proxy=proxy)
         await client.__stream_client.subscribe_to_account_updates(account.api_key)
         return client
 

@@ -1,8 +1,10 @@
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Callable, Dict, List, Optional
+from urllib.parse import urlparse
 
 import aiohttp
+from aiohttp import BasicAuth
 from eth_account import Account
 from eth_account.messages import encode_defunct
 from eth_account.signers.local import LocalAccount
@@ -43,15 +45,19 @@ class UserClient:
     __endpoint_config: EndpointConfig
     __l1_private_key: Callable[[], str]
     __session: Optional[aiohttp.ClientSession] = None
+    __proxy_url: Optional[str]
 
     def __init__(
         self,
         endpoint_config: EndpointConfig,
         l1_private_key: Callable[[], str],
+        *,
+        proxy: Optional[str] = None,
     ):
         super().__init__()
         self.__endpoint_config = endpoint_config
         self.__l1_private_key = l1_private_key
+        self.__proxy_url = proxy
 
     def _get_url(self, base_url: str, path: str, *, query: Optional[Dict] = None, **path_params) -> str:
         return get_url(f"{base_url}{path}", query=query, **path_params)
@@ -62,6 +68,29 @@ class UserClient:
             self.__session = created_session
 
         return self.__session
+
+    def _get_proxy_url(self) -> Optional[str]:
+        """Get the proxy URL, removing authentication if present."""
+        if not self.__proxy_url:
+            return None
+        
+        parsed = urlparse(self.__proxy_url)
+        if parsed.username and parsed.password:
+            # Remove credentials from URL for aiohttp proxy parameter
+            return f"{parsed.scheme}://{parsed.hostname}:{parsed.port}"
+        
+        return self.__proxy_url
+    
+    def _get_proxy_auth(self) -> Optional[BasicAuth]:
+        """Extract authentication from proxy URL if present."""
+        if not self.__proxy_url:
+            return None
+        
+        parsed = urlparse(self.__proxy_url)
+        if parsed.username and parsed.password:
+            return BasicAuth(parsed.username, parsed.password)
+        
+        return None
 
     async def close_session(self):
         if self.__session:
@@ -82,7 +111,12 @@ class UserClient:
         )
         url = self._get_url(self.__endpoint_config.onboarding_url, path="/auth/onboard")
         onboarding_response = await send_post_request(
-            await self.get_session(), url, OnboardedClientModel, json=payload.to_json()
+            await self.get_session(), 
+            url, 
+            OnboardedClientModel, 
+            json=payload.to_json(),
+            proxy=self._get_proxy_url(),
+            proxy_auth=self._get_proxy_auth()
         )
 
         onboarded_client = onboarding_response.data
@@ -128,6 +162,8 @@ class UserClient:
                 json=payload.to_json(),
                 request_headers=headers,
                 response_code_to_exception={409: SubAccountExists},
+                proxy=self._get_proxy_url(),
+                proxy_auth=self._get_proxy_auth()
             )
             onboarded_account = onboarding_response.data
         except SubAccountExists:
@@ -155,7 +191,14 @@ class UserClient:
             L1_MESSAGE_TIME_HEADER: auth_time_string,
         }
         url = self._get_url(self.__endpoint_config.onboarding_url, path=request_path)
-        response = await send_get_request(await self.get_session(), url, List[AccountModel], request_headers=headers)
+        response = await send_get_request(
+            await self.get_session(), 
+            url, 
+            List[AccountModel], 
+            request_headers=headers,
+            proxy=self._get_proxy_url(),
+            proxy_auth=self._get_proxy_auth()
+        )
         accounts = response.data or []
 
         return [
@@ -194,6 +237,8 @@ class UserClient:
             ApiKeyResponseModel,
             json=request.to_api_request_json(),
             request_headers=headers,
+            proxy=self._get_proxy_url(),
+            proxy_auth=self._get_proxy_auth()
         )
         response_data = response.data
         if response_data is None:

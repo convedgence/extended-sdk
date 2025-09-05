@@ -93,7 +93,7 @@ class PerpetualTradingClient:
         await self.__account_module.close_session()
         await self.__order_management_module.close_session()
 
-    def __init__(self, endpoint_config: EndpointConfig, stark_account: StarkPerpetualAccount | None = None):
+    def __init__(self, endpoint_config: EndpointConfig, stark_account: StarkPerpetualAccount | None = None, proxy: Optional[str] = None):
         api_key = stark_account.api_key if stark_account else None
 
         self.__markets = None
@@ -101,11 +101,11 @@ class PerpetualTradingClient:
         if stark_account:
             self.__stark_account = stark_account
 
-        self.__info_module = InfoModule(endpoint_config)
-        self.__markets_info_module = MarketsInformationModule(endpoint_config, api_key=api_key)
-        self.__account_module = AccountModule(endpoint_config, api_key=api_key, stark_account=stark_account)
-        self.__order_management_module = OrderManagementModule(endpoint_config, api_key=api_key)
-        self.__testnet_module = TestnetModule(endpoint_config, api_key=api_key, account_module=self.__account_module)
+        self.__info_module = InfoModule(endpoint_config, proxy=proxy)
+        self.__markets_info_module = MarketsInformationModule(endpoint_config, api_key=api_key, proxy=proxy)
+        self.__account_module = AccountModule(endpoint_config, api_key=api_key, stark_account=stark_account, proxy=proxy)
+        self.__order_management_module = OrderManagementModule(endpoint_config, api_key=api_key, proxy=proxy)
+        self.__testnet_module = TestnetModule(endpoint_config, api_key=api_key, account_module=self.__account_module, proxy=proxy)
         self.__config = endpoint_config
 
     @property

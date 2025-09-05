@@ -1,13 +1,14 @@
 from decimal import Decimal
 from typing import List, Optional
 
-from x10.perpetual.accounts import AccountLeverage
+from x10.perpetual.accounts import AccountLeverage, StarkPerpetualAccount
 from x10.perpetual.assets import (
     AssetOperationModel,
     AssetOperationStatus,
     AssetOperationType,
 )
 from x10.perpetual.balances import BalanceModel
+from x10.perpetual.configuration import EndpointConfig
 from x10.perpetual.fees import TradingFeeModel
 from x10.perpetual.orders import OpenOrderModel, OrderSide, OrderType
 from x10.perpetual.positions import PositionHistoryModel, PositionModel, PositionSide
@@ -26,13 +27,23 @@ from x10.utils.model import EmptyModel
 
 
 class AccountModule(BaseModule):
+    def __init__(self, endpoint_config: EndpointConfig, *, api_key: Optional[str] = None, stark_account: Optional[StarkPerpetualAccount] = None, proxy: Optional[str] = None):
+        super().__init__(endpoint_config, api_key=api_key, stark_account=stark_account, proxy=proxy)
+
     async def get_balance(self) -> WrappedApiResponse[BalanceModel]:
         """
         https://api.docs.extended.exchange/#get-balance
         """
 
         url = self._get_url("/user/balance")
-        return await send_get_request(await self.get_session(), url, BalanceModel, api_key=self._get_api_key())
+        return await send_get_request(
+            await self.get_session(), 
+            url, 
+            BalanceModel, 
+            api_key=self._get_api_key(),
+            proxy=self._get_proxy_url(),
+            proxy_auth=self._get_proxy_auth()
+        )
 
     async def get_positions(
         self, *, market_names: Optional[List[str]] = None, position_side: Optional[PositionSide] = None
@@ -42,7 +53,14 @@ class AccountModule(BaseModule):
         """
 
         url = self._get_url("/user/positions", query={"market": market_names, "side": position_side})
-        return await send_get_request(await self.get_session(), url, List[PositionModel], api_key=self._get_api_key())
+        return await send_get_request(
+            await self.get_session(), 
+            url, 
+            List[PositionModel], 
+            api_key=self._get_api_key(),
+            proxy=self._get_proxy_url(),
+            proxy_auth=self._get_proxy_auth()
+        )
 
     async def get_positions_history(
         self,
@@ -60,7 +78,12 @@ class AccountModule(BaseModule):
             query={"market": market_names, "side": position_side, "cursor": cursor, "limit": limit},
         )
         return await send_get_request(
-            await self.get_session(), url, List[PositionHistoryModel], api_key=self._get_api_key()
+            await self.get_session(), 
+            url, 
+            List[PositionHistoryModel], 
+            api_key=self._get_api_key(),
+            proxy=self._get_proxy_url(),
+            proxy_auth=self._get_proxy_auth()
         )
 
     async def get_open_orders(
@@ -77,7 +100,14 @@ class AccountModule(BaseModule):
             "/user/orders",
             query={"market": market_names, "type": order_type, "side": order_side},
         )
-        return await send_get_request(await self.get_session(), url, List[OpenOrderModel], api_key=self._get_api_key())
+        return await send_get_request(
+            await self.get_session(), 
+            url, 
+            List[OpenOrderModel], 
+            api_key=self._get_api_key(),
+            proxy=self._get_proxy_url(),
+            proxy_auth=self._get_proxy_auth()
+        )
 
     async def get_orders_history(
         self,
@@ -95,7 +125,14 @@ class AccountModule(BaseModule):
             "/user/orders/history",
             query={"market": market_names, "type": order_type, "side": order_side, "cursor": cursor, "limit": limit},
         )
-        return await send_get_request(await self.get_session(), url, List[OpenOrderModel], api_key=self._get_api_key())
+        return await send_get_request(
+            await self.get_session(), 
+            url, 
+            List[OpenOrderModel], 
+            api_key=self._get_api_key(),
+            proxy=self._get_proxy_url(),
+            proxy_auth=self._get_proxy_auth()
+        )
 
     async def get_trades(
         self,
@@ -113,7 +150,12 @@ class AccountModule(BaseModule):
         )
 
         return await send_get_request(
-            await self.get_session(), url, List[AccountTradeModel], api_key=self._get_api_key()
+            await self.get_session(), 
+            url, 
+            List[AccountTradeModel], 
+            api_key=self._get_api_key(),
+            proxy=self._get_proxy_url(),
+            proxy_auth=self._get_proxy_auth()
         )
 
     async def get_fees(self, *, market_names: List[str], builder_id: Optional[int] = None) -> WrappedApiResponse[List[TradingFeeModel]]:
@@ -125,7 +167,14 @@ class AccountModule(BaseModule):
             "market": market_names,
             "builderId": builder_id,
         })
-        return await send_get_request(await self.get_session(), url, List[TradingFeeModel], api_key=self._get_api_key())
+        return await send_get_request(
+            await self.get_session(), 
+            url, 
+            List[TradingFeeModel], 
+            api_key=self._get_api_key(),
+            proxy=self._get_proxy_url(),
+            proxy_auth=self._get_proxy_auth()
+        )
 
     async def get_leverage(self, market_names: List[str]) -> WrappedApiResponse[List[AccountLeverage]]:
         """
@@ -133,7 +182,14 @@ class AccountModule(BaseModule):
         """
 
         url = self._get_url("/user/leverage", query={"market": market_names})
-        return await send_get_request(await self.get_session(), url, List[AccountLeverage], api_key=self._get_api_key())
+        return await send_get_request(
+            await self.get_session(), 
+            url, 
+            List[AccountLeverage], 
+            api_key=self._get_api_key(),
+            proxy=self._get_proxy_url(),
+            proxy_auth=self._get_proxy_auth()
+        )
 
     async def update_leverage(self, market_name: str, leverage: Decimal) -> WrappedApiResponse[EmptyModel]:
         """
@@ -148,6 +204,8 @@ class AccountModule(BaseModule):
             EmptyModel,
             json=request_model.to_api_request_json(),
             api_key=self._get_api_key(),
+            proxy=self._get_proxy_url(),
+            proxy_auth=self._get_proxy_auth()
         )
 
     async def transfer(
@@ -179,6 +237,8 @@ class AccountModule(BaseModule):
             TransferResponseModel,
             json=request_model.to_api_request_json(),
             api_key=self._get_api_key(),
+            proxy=self._get_proxy_url(),
+            proxy_auth=self._get_proxy_auth()
         )
 
     async def withdraw(
@@ -201,6 +261,8 @@ class AccountModule(BaseModule):
             int,
             json=request_model.to_api_request_json(),
             api_key=self._get_api_key(),
+            proxy=self._get_proxy_url(),
+            proxy_auth=self._get_proxy_auth()
         )
 
     async def asset_operations(
@@ -228,5 +290,10 @@ class AccountModule(BaseModule):
             },
         )
         return await send_get_request(
-            await self.get_session(), url, List[AssetOperationModel], api_key=self._get_api_key()
+            await self.get_session(), 
+            url, 
+            List[AssetOperationModel], 
+            api_key=self._get_api_key(),
+            proxy=self._get_proxy_url(),
+            proxy_auth=self._get_proxy_auth()
         )

@@ -2,6 +2,7 @@ from typing import List, Optional
 
 import tenacity
 
+from x10.perpetual.accounts import StarkPerpetualAccount
 from x10.perpetual.assets import AssetOperationModel, AssetOperationStatus
 from x10.perpetual.configuration import EndpointConfig
 from x10.perpetual.trading_client.account_module import AccountModule
@@ -18,10 +19,13 @@ class TestnetModule(BaseModule):
     def __init__(
         self,
         endpoint_config: EndpointConfig,
+        *,
         api_key: Optional[str] = None,
+        stark_account: Optional[StarkPerpetualAccount] = None,
+        proxy: Optional[str] = None,
         account_module: Optional[AccountModule] = None,
     ):
-        super().__init__(endpoint_config, api_key=api_key)
+        super().__init__(endpoint_config, api_key=api_key, stark_account=stark_account, proxy=proxy)
         self._account_module = account_module
 
     async def claim_testing_funds(
@@ -34,6 +38,8 @@ class TestnetModule(BaseModule):
             ClaimResponseModel,
             json={},
             api_key=self._get_api_key(),
+            proxy=self._get_proxy_url(),
+            proxy_auth=self._get_proxy_auth()
         )
 
         if resp.error:

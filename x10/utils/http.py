@@ -135,10 +135,19 @@ async def send_get_request(
     api_key: Optional[str] = None,
     request_headers: Optional[Dict[str, str]] = None,
     response_code_to_exception: Optional[Dict[int, Type[Exception]]] = None,
+    proxy: Optional[str] = None,
+    proxy_auth: Optional[aiohttp.BasicAuth] = None,
 ) -> WrappedApiResponse[ApiResponseType]:
     headers = __get_headers(api_key=api_key, request_headers=request_headers)
     LOGGER.debug("Sending GET %s", url)
-    async with session.get(url, headers=headers) as response:
+    
+    request_kwargs = {"headers": headers}
+    if proxy:
+        request_kwargs["proxy"] = proxy
+        if proxy_auth:
+            request_kwargs["proxy_auth"] = proxy_auth
+    
+    async with session.get(url, **request_kwargs) as response:
         response_text = await response.text()
         handle_known_errors(url, response_code_to_exception, response, response_text)
         return parse_response_to_model(response_text, model_class)
@@ -153,10 +162,19 @@ async def send_post_request(
     api_key: Optional[str] = None,
     request_headers: Optional[Dict[str, str]] = None,
     response_code_to_exception: Optional[Dict[int, Type[Exception]]] = None,
+    proxy: Optional[str] = None,
+    proxy_auth: Optional[aiohttp.BasicAuth] = None,
 ) -> WrappedApiResponse[ApiResponseType]:
     headers = __get_headers(api_key=api_key, request_headers=request_headers)
     LOGGER.debug("Sending POST %s, headers=%s", url, headers)
-    async with session.post(url, json=json, headers=headers) as response:
+    
+    request_kwargs = {"json": json, "headers": headers}
+    if proxy:
+        request_kwargs["proxy"] = proxy
+        if proxy_auth:
+            request_kwargs["proxy_auth"] = proxy_auth
+    
+    async with session.post(url, **request_kwargs) as response:
         response_text = await response.text()
         handle_known_errors(url, response_code_to_exception, response, response_text)
         response_model = parse_response_to_model(response_text, model_class)
@@ -175,10 +193,19 @@ async def send_patch_request(
     api_key: Optional[str] = None,
     request_headers: Optional[Dict[str, str]] = None,
     response_code_to_exception: Optional[Dict[int, Type[Exception]]] = None,
+    proxy: Optional[str] = None,
+    proxy_auth: Optional[aiohttp.BasicAuth] = None,
 ) -> WrappedApiResponse[ApiResponseType]:
     headers = __get_headers(api_key=api_key, request_headers=request_headers)
     LOGGER.debug("Sending PATCH %s, headers=%s, data=%s", url, headers, json)
-    async with session.patch(url, json=json, headers=headers) as response:
+    
+    request_kwargs = {"json": json, "headers": headers}
+    if proxy:
+        request_kwargs["proxy"] = proxy
+        if proxy_auth:
+            request_kwargs["proxy_auth"] = proxy_auth
+    
+    async with session.patch(url, **request_kwargs) as response:
         response_text = await response.text()
         if response_text == "":
             LOGGER.error("Empty HTTP %s response from PATCH %s", response.status, url)
@@ -195,10 +222,19 @@ async def send_delete_request(
     api_key: Optional[str] = None,
     request_headers: Optional[Dict[str, str]] = None,
     response_code_to_exception: Optional[Dict[int, Type[Exception]]] = None,
+    proxy: Optional[str] = None,
+    proxy_auth: Optional[aiohttp.BasicAuth] = None,
 ):
     headers = __get_headers(api_key=api_key, request_headers=request_headers)
     LOGGER.debug("Sending DELETE %s, headers=%s", url, headers)
-    async with session.delete(url, headers=headers) as response:
+    
+    request_kwargs = {"headers": headers}
+    if proxy:
+        request_kwargs["proxy"] = proxy
+        if proxy_auth:
+            request_kwargs["proxy_auth"] = proxy_auth
+    
+    async with session.delete(url, **request_kwargs) as response:
         response_text = await response.text()
         handle_known_errors(url, response_code_to_exception, response, response_text)
         return parse_response_to_model(response_text, model_class)

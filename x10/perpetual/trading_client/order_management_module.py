@@ -1,5 +1,7 @@
 from typing import List, Optional
 
+from x10.perpetual.accounts import StarkPerpetualAccount
+from x10.perpetual.configuration import EndpointConfig
 from x10.perpetual.orders import PerpetualOrderModel, PlacedOrderModel
 from x10.perpetual.trading_client.base_module import BaseModule
 from x10.utils.http import send_delete_request, send_post_request
@@ -17,6 +19,9 @@ class _MassCancelRequestModel(X10BaseModel):
 
 
 class OrderManagementModule(BaseModule):
+    def __init__(self, endpoint_config: EndpointConfig, *, api_key: Optional[str] = None, stark_account: Optional[StarkPerpetualAccount] = None, proxy: Optional[str] = None):
+        super().__init__(endpoint_config, api_key=api_key, stark_account=stark_account, proxy=proxy)
+
     async def place_order(self, order: PerpetualOrderModel):
         """
         Placed new order on the exchange.
@@ -34,6 +39,8 @@ class OrderManagementModule(BaseModule):
             PlacedOrderModel,
             json=order.to_api_request_json(exclude_none=True),
             api_key=self._get_api_key(),
+            proxy=self._get_proxy_url(),
+            proxy_auth=self._get_proxy_auth()
         )
         return response
 
@@ -43,7 +50,14 @@ class OrderManagementModule(BaseModule):
         """
 
         url = self._get_url("/user/order/<order_id>", order_id=order_id)
-        return await send_delete_request(await self.get_session(), url, EmptyModel, api_key=self._get_api_key())
+        return await send_delete_request(
+            await self.get_session(), 
+            url, 
+            EmptyModel, 
+            api_key=self._get_api_key(),
+            proxy=self._get_proxy_url(),
+            proxy_auth=self._get_proxy_auth()
+        )
 
     async def cancel_order_by_external_id(self, order_external_id: str):
         """
@@ -51,7 +65,14 @@ class OrderManagementModule(BaseModule):
         """
 
         url = self._get_url("/user/order", query={"externalId": order_external_id})
-        return await send_delete_request(await self.get_session(), url, EmptyModel, api_key=self._get_api_key())
+        return await send_delete_request(
+            await self.get_session(), 
+            url, 
+            EmptyModel, 
+            api_key=self._get_api_key(),
+            proxy=self._get_proxy_url(),
+            proxy_auth=self._get_proxy_auth()
+        )
 
     async def mass_cancel(
         self,
@@ -78,4 +99,6 @@ class OrderManagementModule(BaseModule):
             EmptyModel,
             json=request_model.to_api_request_json(exclude_none=True),
             api_key=self._get_api_key(),
+            proxy=self._get_proxy_url(),
+            proxy_auth=self._get_proxy_auth()
         )

@@ -1,7 +1,9 @@
 from datetime import datetime
 from typing import List, Optional
 
+from x10.perpetual.accounts import StarkPerpetualAccount
 from x10.perpetual.candles import CandleInterval, CandleModel, CandleType
+from x10.perpetual.configuration import EndpointConfig
 from x10.perpetual.funding_rates import FundingRateModel
 from x10.perpetual.markets import MarketModel, MarketStatsModel
 from x10.perpetual.orderbooks import OrderbookUpdateModel
@@ -11,13 +13,22 @@ from x10.utils.http import send_get_request
 
 
 class MarketsInformationModule(BaseModule):
+    def __init__(self, endpoint_config: EndpointConfig, *, api_key: Optional[str] = None, stark_account: Optional[StarkPerpetualAccount] = None, proxy: Optional[str] = None):
+        super().__init__(endpoint_config, api_key=api_key, stark_account=stark_account, proxy=proxy)
+
     async def get_markets(self, *, market_names: Optional[List[str]] = None):
         """
         https://api.docs.extended.exchange/#get-markets
         """
 
         url = self._get_url("/info/markets", query={"market": market_names})
-        return await send_get_request(await self.get_session(), url, List[MarketModel])
+        return await send_get_request(
+            await self.get_session(), 
+            url, 
+            List[MarketModel],
+            proxy=self._get_proxy_url(),
+            proxy_auth=self._get_proxy_auth()
+        )
 
     async def get_market_statistics(self, *, market_name: str):
         """
@@ -25,7 +36,13 @@ class MarketsInformationModule(BaseModule):
         """
 
         url = self._get_url("/info/markets/<market>/stats", market=market_name)
-        return await send_get_request(await self.get_session(), url, MarketStatsModel)
+        return await send_get_request(
+            await self.get_session(), 
+            url, 
+            MarketStatsModel,
+            proxy=self._get_proxy_url(),
+            proxy_auth=self._get_proxy_auth()
+        )
 
     async def get_candles_history(
         self,
@@ -50,7 +67,13 @@ class MarketsInformationModule(BaseModule):
                 "endTime": to_epoch_millis(end_time) if end_time else None,
             },
         )
-        return await send_get_request(await self.get_session(), url, List[CandleModel])
+        return await send_get_request(
+            await self.get_session(), 
+            url, 
+            List[CandleModel],
+            proxy=self._get_proxy_url(),
+            proxy_auth=self._get_proxy_auth()
+        )
 
     async def get_funding_rates_history(self, *, market_name: str, start_time: datetime, end_time: datetime):
         """
@@ -65,7 +88,13 @@ class MarketsInformationModule(BaseModule):
                 "endTime": to_epoch_millis(end_time),
             },
         )
-        return await send_get_request(await self.get_session(), url, List[FundingRateModel])
+        return await send_get_request(
+            await self.get_session(), 
+            url, 
+            List[FundingRateModel],
+            proxy=self._get_proxy_url(),
+            proxy_auth=self._get_proxy_auth()
+        )
 
     async def get_orderbook_snapshot(self, *, market_name: str):
         """
@@ -73,4 +102,10 @@ class MarketsInformationModule(BaseModule):
         """
 
         url = self._get_url("/info/markets/<market>/orderbook", market=market_name)
-        return await send_get_request(await self.get_session(), url, OrderbookUpdateModel)
+        return await send_get_request(
+            await self.get_session(), 
+            url, 
+            OrderbookUpdateModel,
+            proxy=self._get_proxy_url(),
+            proxy_auth=self._get_proxy_auth()
+        )
