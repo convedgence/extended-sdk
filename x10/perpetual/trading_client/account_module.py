@@ -134,6 +134,36 @@ class AccountModule(BaseModule):
             proxy_auth=self._get_proxy_auth()
         )
 
+    async def get_order_by_id(self, order_id: int) -> WrappedApiResponse[OpenOrderModel]:
+        """
+        Get order by Extended order ID.
+        https://api.docs.extended.exchange/#get-order-by-id
+        """
+        url = self._get_url("/user/orders/<id>", id=order_id)
+        return await send_get_request(
+            await self.get_session(),
+            url,
+            OpenOrderModel,
+            api_key=self._get_api_key(),
+            proxy=self._get_proxy_url(),
+            proxy_auth=self._get_proxy_auth()
+        )
+
+    async def get_order_by_external_id(self, external_id: str) -> WrappedApiResponse[List[OpenOrderModel]]:
+        """
+        Get orders by user-assigned external ID.
+        https://api.docs.extended.exchange/#get-orders-by-external-id
+        """
+        url = self._get_url("/user/orders/external/<externalId>", externalId=external_id)
+        return await send_get_request(
+            await self.get_session(),
+            url,
+            List[OpenOrderModel],
+            api_key=self._get_api_key(),
+            proxy=self._get_proxy_url(),
+            proxy_auth=self._get_proxy_auth()
+        )
+
     async def get_trades(
         self,
         market_names: List[str],
